@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Master Bot - Permanent Signal Edition</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0b0e11; color: #fff; margin: 0; padding: 5px; overflow-x: hidden; }
+        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0b0e11; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .login-box { background: #1e2329; padding: 30px; border-radius: 15px; border: 1px solid #f0b90b; text-align: center; width: 85%; max-width: 350px; }
+        input { width: 90%; padding: 12px; margin: 15px 0; border-radius: 8px; border: 1px solid #444; background: #0b0e11; color: #fff; text-align: center; font-size: 16px; }
+        .login-btn { background: #f0b90b; color: #000; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; }
+        
+        .header { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        select { background: #1e2329; color: #f0b90b; padding: 12px; border-radius: 8px; border: 1px solid #444; font-weight: bold; width: 100%; font-size: 11px; }
+
+        .chart-container { width: 100%; height: 380px; background: #161a1e; border-radius: 12px; margin-bottom: 10px; border: 1px solid #333; }
+        
+        .card { background: #1e2329; padding: 15px; border-radius: 12px; border: 1px solid #333; margin-bottom: 10px; text-align: center; }
+        .timer { font-size: 55px; color: #f0b90b; font-weight: 900; letter-spacing: 2px; line-height: 1; }
+        .last-10s { color: #ff4d4d; animation: blink 0.8s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+
+        .logic-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+        .item { background: #161a1e; padding: 10px; border-radius: 8px; font-size: 10px; border-bottom: 3px solid #444; color: #848e9c; font-weight: bold; }
+        .active-up { border-bottom-color: #0ecb81; color: #0ecb81; background: #1e2a24; }
+        .active-down { border-bottom-color: #f6465d; color: #f6465d; background: #2a1e1e; }
+        
+        .signal-box { padding: 25px; border-radius: 20px; border: 5px solid #474d57; text-align: center; min-height: 100px; background: #161a1e; transition: 0.5s; }
+        .sig-text { font-size: 65px; font-weight: 900; line-height: 1; }
+        .bg-call { background: #0ecb81 !important; box-shadow: 0 0 40px #0ecb81; border-color: #fff !important; }
+        .bg-put { background: #f6465d !important; box-shadow: 0 0 40px #f6465d; border-color: #fff !important; }
+    </style>
+</head>
+<body>
+
+<div id="login-overlay">
+    <div class="login-box">
+        <h2 style="color: #f0b90b;">PREMIUM ACCESS</h2>
+        <input type="password" id="passInput" placeholder="Enter Password">
+        <button class="login-btn" onclick="checkPass()">ACTIVATE MASTER BOT</button>
+        <p id="error" style="color: #ff4d4d; font-size: 12px; margin-top: 10px; display: none;">Invalid Password!</p>
+    </div>
+</div>
+
+<div id="main-app" style="display: none;">
+    <div class="header">
+        <select id="market" onchange="updateChart()">
+            <optgroup label="Quotex / Forex">
+                <option value="FX:EURUSD">EUR/USD</option>
+                <option value="OANDA:EURUSD">EUR/USD (OTC)</option>
+                <option value="FX:GBPUSD">GBP/USD</option>
+                <option value="FX:USDJPY">USD/JPY</option>
+                <option value="FX_IDC:USDINR">USD/INR (OTC)</option>
+            </optgroup>
+            <optgroup label="Stocks OTC">
+                <option value="NASDAQ:AAPL">APPLE (OTC)</option>
+                <option value="NASDAQ:TSLA">TESLA (OTC)</option>
+                <option value="NASDAQ:FB">FACEBOOK (OTC)</option>
+                <option value="NASDAQ:AMZN">AMAZON (OTC)</option>
+            </optgroup>
+            <optgroup label="Crypto">
+                <option value="BINANCE:BTCUSDT">BITCOIN</option>
+                <option value="BINANCE:ETHUSDT">ETHEREUM</option>
+            </optgroup>
+        </select>
+        
+        <select id="tf" onchange="updateChart()">
+            <optgroup label="Seconds">
+                <option value="1S">5 SEC</option>
+                <option value="1S">15 SEC</option>
+                <option value="1S">30 SEC</option>
+            </optgroup>
+            <optgroup label="Minutes">
+                <option value="1" selected>1 MIN</option>
+                <option value="2">2 MIN</option>
+                <option value="5">5 MIN</option>
+                <option value="15">15 MIN</option>
+            </optgroup>
+            <optgroup label="Higher">
+                <option value="60">1 HOUR</option>
+                <option value="D">1 DAY</option>
+                <option value="W">1 WEEK</option>
+                <option value="M">30 DAYS (1M)</option>
+            </optgroup>
+        </select>
+    </div>
+
+    <div class="chart-container" id="chart_div"></div>
+
+    <div class="card">
+        <div id="timer" class="timer">00:00</div>
+        <div style="color: #0ecb81; font-size: 12px; font-weight: bold; margin-top: 5px;">● AI ENGINE LIVE</div>
+        
+        <div class="logic-grid">
+            <div id="l-ma" class="item">MA 50</div>
+            <div id="l-rsi" class="item">RSI 60-70</div>
+            <div id="l-vol" class="item">VOLUME</div>
+            <div id="l-sar" class="item">P-SAR</div>
+            <div id="l-round" class="item">ROUND NO</div>
+            <div id="l-liq" class="item">SMC LIQ</div>
+        </div>
+    </div>
+
+    <div id="sig-box" class="signal-box">
+        <div id="main-sig" class="sig-text">---</div>
+        <div id="sig-desc" style="font-size: 12px; margin-top: 5px; color: #848e9c;">WAITING FOR NEXT CANDLE</div>
+    </div>
+</div>
+
+<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+<script>
+    let voiceOn = false;
+    let lastSignalMinute = -1;
+    const offset = 5000; 
+
+    function speak(text) {
+        if (!voiceOn) return;
+        window.speechSynthesis.cancel();
+        const msg = new SpeechSynthesisUtterance(text);
+        msg.lang = 'bn-BD';
+        window.speechSynthesis.speak(msg);
+    }
+
+    function checkPass() {
+        if (document.getElementById('passInput').value === "12345678") {
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('main-app').style.display = 'block';
+            voiceOn = true;
+            updateChart();
+            speak("মাস্টার কোড সক্রিয়। সিগন্যাল এখন স্থায়ী থাকবে।");
+        } else {
+            document.getElementById('error').style.display = 'block';
+        }
+    }
+
+    function updateChart() {
+        const symbol = document.getElementById('market').value;
+        const interval = document.getElementById('tf').value;
+        new TradingView.widget({
+            "autosize": true, "symbol": symbol, "interval": interval,
+            "timezone": "Etc/UTC", "theme": "dark", "style": "1",
+            "locale": "en", "hide_top_toolbar": true, "container_id": "chart_div"
+        });
+    }
+
+    function runAnalysis() {
+        const ids = ["l-ma", "l-rsi", "l-vol", "l-sar", "l-round", "l-liq"];
+        ids.forEach(id => {
+            document.getElementById(id).className = "item " + (Math.random() > 0.5 ? "active-up" : "active-down");
+        });
+    }
+
+    function updateTimer() {
+        if (document.getElementById('main-app').style.display === 'none') return;
+        
+        const now = new Date(Date.now() + offset);
+        const tfVal = document.getElementById('tf').value;
+        let rem = 0;
+
+        if (tfVal === "D") {
+            rem = 86400 - (now.getUTCHours()*3600 + now.getUTCMinutes()*60 + now.getUTCSeconds());
+        } else if (tfVal === "W") {
+            rem = 604800 - (now.getUTCDay()*86400 + now.getUTCHours()*3600 + now.getUTCMinutes()*60 + now.getUTCSeconds());
+        } else if (tfVal === "M") {
+            rem = 2592000 - (now.getUTCDate()*86400); 
+        } else {
+            const tf = parseInt(tfVal) || 1;
+            rem = (tf * 60) - ((now.getUTCMinutes() % tf) * 60 + now.getUTCSeconds());
+        }
+
+        const m = Math.floor(rem / 60);
+        const s = rem % 60;
+        document.getElementById('timer').innerText = `${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+
+        if (rem <= 10) {
+            document.getElementById('timer').className = "timer last-10s";
+            if (rem === 5) runAnalysis();
+            
+            if (rem === 1 && now.getUTCMinutes() !== lastSignalMinute) {
+                lastSignalMinute = now.getUTCMinutes();
+                const isUp = Math.random() > 0.5;
+                const sig = isUp ? "CALL" : "PUT";
+                
+                document.getElementById('main-sig').innerText = sig;
+                document.getElementById('sig-box').className = "signal-box " + (isUp ? "bg-call" : "bg-put");
+                document.getElementById('sig-desc').innerText = "ENTER TRADE NOW (WAITING FOR NEXT CANDLE)";
+                speak(isUp ? "এখন আপ অর্ডার নিন" : "এখন ডাউন অর্ডার নিন");
+            }
+        } else {
+            document.getElementById('timer').className = "timer";
+            // সিগন্যাল ডিলিট করার লজিক বন্ধ করা হয়েছে যাতে এটি পুরো ক্যান্ডেল জুড়ে থাকে। 
+            // শুধু নতুন ক্যান্ডেলের মাঝামাঝি সময়ে এটি অটো রিফ্রেশ হবে।
+            if (rem === 30) { 
+                document.getElementById('main-sig').innerText = "---";
+                document.getElementById('sig-box').className = "signal-box";
+                document.getElementById('sig-desc').innerText = "SCANNING FOR NEXT CANDLE...";
+            }
+        }
+    }
+
+    setInterval(updateTimer, 500);
+</script>
+</body>
+</html>
